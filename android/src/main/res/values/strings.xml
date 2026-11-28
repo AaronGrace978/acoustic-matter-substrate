@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Substrate</string>
+    <string name="share_label">Send over sound</string>
+</resources>

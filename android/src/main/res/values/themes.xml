@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Substrate" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">#2E7D6B</item>
+        <item name="android:colorPrimary">#2E7D6B</item>
+        <item name="android:statusBarColor">#2E7D6B</item>
+    </style>
+</resources>
