@@ -40,7 +40,8 @@ Download them from **[Releases](https://github.com/AaronGrace978/acoustic-matter
 - **Windows**: `Substrate-…-windows-setup.msi`, or the portable `…-windows-portable.zip`
 - **macOS / Linux**: `substrate-….jar` (needs Java 17+)
 
-To publish a new release, push a tag such as `v0.2.0`. CI builds everything and attaches it.
+To publish a new release, bump the number in [`VERSION`](VERSION), or push a tag such as `v0.2.0`. CI builds everything,
+creates the release and attaches the files.
 Every other push also builds the apps, under **Actions → build → run → Artifacts**:
 
 - **Substrate-android**: `Substrate.apk`. Install it, allow "install unknown apps", and grant

@@ -71,26 +71,40 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Publishes when VERSION names a version that has no release yet (bump VERSION to release),
+    # or when a v* tag is pushed.
+    if: github.event_name == 'push'
     needs: [core, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Decide version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="$GITHUB_REF_NAME"; else V="v$(tr -d '[:space:]' < VERSION)"; fi
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $V already exists; nothing to publish."; echo "publish=false" >> "$GITHUB_OUTPUT"
+          else echo "publish=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/download-artifact@v4
+        if: steps.v.outputs.publish == 'true'
         with: { path: dist }
       - name: Collect assets
+        if: steps.v.outputs.publish == 'true'
         run: |
           mkdir out
-          V="${GITHUB_REF_NAME}"
+          V="${{ steps.v.outputs.tag }}"
           cp dist/Substrate-android/Substrate.apk "out/Substrate-${V}-android.apk"
           cp dist/Substrate-windows-portable/Substrate-windows-portable.zip "out/Substrate-${V}-windows-portable.zip"
           cp dist/Substrate-windows-installer/*.msi "out/Substrate-${V}-windows-setup.msi" || true
           cp "dist/substrate-jar (any OS with Java 17+)/substrate.jar" "out/substrate-${V}.jar"
           ls -l out
       - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.v.outputs.publish == 'true'
         run: |
           cat > notes.md <<'NOTES'
           **Substrate: internet without the internet.** Send files and messages between nearby phones and laptops over sound, with no Wi-Fi, cell signal or servers.
@@ -106,4 +120,5 @@ jobs:
           This is an early build: speeds are 90–280 bytes/s, and anyone in earshot can receive a broadcast. Windows may show a SmartScreen warning because the app isn't code-signed yet (choose *More info → Run anyway*).
           NOTES
           sed -i 's/^          //' notes.md
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Substrate $GITHUB_REF_NAME" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          V="${{ steps.v.outputs.tag }}"
+          gh release create "$V" out/* --repo "$GITHUB_REPOSITORY" --title "Substrate $V" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
