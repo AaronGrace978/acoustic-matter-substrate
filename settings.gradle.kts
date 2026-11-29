@@ -4,7 +4,7 @@ pluginManagement {
             content {
                 includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("androidx.*")
-                includeGroupByRegex("com\\.google\\.android.*")
+                includeGroupByRegex("com\\.google\\..*")
             }
         }
         mavenCentral()
@@ -18,7 +18,7 @@ dependencyResolutionManagement {
             content {
                 includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("androidx.*")
-                includeGroupByRegex("com\\.google\\.android.*")
+                includeGroupByRegex("com\\.google\\..*")
             }
         }
         mavenCentral()
