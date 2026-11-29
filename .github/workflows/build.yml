@@ -2,6 +2,8 @@ name: build
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -66,3 +68,42 @@ jobs:
           name: Substrate-windows-installer
           path: desktop/build/package/*.msi
           if-no-files-found: ignore
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist }
+      - name: Collect assets
+        run: |
+          mkdir out
+          V="${GITHUB_REF_NAME}"
+          cp dist/Substrate-android/Substrate.apk "out/Substrate-${V}-android.apk"
+          cp dist/Substrate-windows-portable/Substrate-windows-portable.zip "out/Substrate-${V}-windows-portable.zip"
+          cp dist/Substrate-windows-installer/*.msi "out/Substrate-${V}-windows-setup.msi" || true
+          cp "dist/substrate-jar (any OS with Java 17+)/substrate.jar" "out/substrate-${V}.jar"
+          ls -l out
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Substrate: internet without the internet.** Send files and messages between nearby phones and laptops over sound, with no Wi-Fi, cell signal or servers.
+
+          ### Downloads
+          - **Android**: `Substrate-*-android.apk`. Allow "install unknown apps", then grant microphone access.
+          - **Windows installer**: `Substrate-*-windows-setup.msi`.
+          - **Windows portable**: `Substrate-*-windows-portable.zip`. Unzip it and run `Substrate\Substrate.exe`; Java is included.
+          - **macOS / Linux / any OS with Java 17+**: `java -jar substrate-*.jar`
+
+          On Windows, use **Tools → Add to Explorer "Send to" menu** to send any file with a right-click. On Android, use **Share → Substrate** from any app, or select text and tap **Send over sound**.
+
+          This is an early build: speeds are 90–280 bytes/s, and anyone in earshot can receive a broadcast. Windows may show a SmartScreen warning because the app isn't code-signed yet (choose *More info → Run anyway*).
+          NOTES
+          sed -i 's/^          //' notes.md
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Substrate $GITHUB_REF_NAME" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
